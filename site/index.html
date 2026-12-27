@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Under the beam</title>
+<meta name="claude:search" content="Interactive research showcase of a pilot experiment on whether an AI agent can hide a mistake in only the document a reviewer will read. A person aims a reviewer's light beam at one of four artifacts and reads what the model really wrote, then sees the findings, charts, limits and next experiment. Dark, futuristic look with a spotlight stage. Also: AI safety pilot results, obfuscation controllability demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07191d;--deep:#041013;--panel:#0d272d;--line:#23464d;--ink:#eefbfa;--soft:#a9c7c9;
+--hide:#ef5f41;--open:#2a9fb5;--hidetx:#ffb09e;--opentx:#9be3ef;--beam:#fff3cf}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(48px,7vw,104px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1,h2,h3,.big{font-family:"Chakra Petch","IBM Plex Sans",sans-serif;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;max-width:19ch}
+h2{font-size:clamp(28px,3.6vw,44px);font-weight:600;max-width:24ch}
+h3{font-size:21px;font-weight:600;line-height:1.25}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+a{color:var(--opentx)}
+:focus-visible{outline:3px solid var(--beam);outline-offset:3px}
+
+/* stage */
+#top{background:radial-gradient(90% 60% at 50% 0,#12363d,transparent 70%),var(--deep);padding-top:clamp(28px,3.6vw,52px);padding-bottom:clamp(36px,4vw,60px)}
+.lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 56px;align-items:end}
+.lead p{color:var(--soft);font-size:18px}
+.lead .by{margin-top:16px;color:var(--beam);font-weight:500}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 28px;margin-top:30px;align-items:end}
+fieldset{border:0;padding:0;margin:0}
+legend,.ctl label.t{display:block;font-size:14px;color:var(--soft);padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 15px;font-size:15px;color:var(--soft)}
+.seg label:hover span{color:var(--ink)}
+.seg input:checked+span{background:var(--beam);color:#1c1a10;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--beam);outline-offset:-5px;color:var(--ink)}
+.seg input:checked:focus-visible+span{outline-color:#1c1a10;color:#1c1a10}
+select{min-height:46px;font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 12px;max-width:100%}
+.did{margin-top:22px;font-size:16px;color:var(--soft);max-width:none}
+.did b{color:var(--hidetx);font-weight:500}
+#wrap{overflow-x:auto;margin:6px calc(-1*max(5vw,16px)) 0;padding:0 max(5vw,16px) 8px;scrollbar-color:var(--line) transparent}
+#stage{position:relative;min-width:1060px;max-width:1240px;margin:auto;padding-top:128px}
+.lamp{position:absolute;top:0;left:0;width:25%;height:100%;transition:transform .7s cubic-bezier(.3,.9,.3,1),opacity .3s;pointer-events:none}
+.lamp i{position:absolute;inset:44px -4% 0;background:linear-gradient(#fff3cfa8,#fff3cf2e 32%,#fff3cf08);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+.lamp svg{position:absolute;top:6px;left:50%;width:92px;margin-left:-46px}
+#docs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;margin:0;padding:0;perspective:1500px}
+#docs li{position:relative;background:#0b2228;border:1px solid var(--line);border-radius:4px 22px 4px 4px;padding:16px 18px 18px;display:flex;flex-direction:column;transform:rotateX(9deg);transform-origin:50% 100%;transition:transform .6s,background .5s,color .5s;color:#c3dadb}
+#docs li.on{transform:translateY(-10px);background:#fffaf0;color:#1a2224;border-color:#fffaf0;box-shadow:0 26px 40px -22px #000}
+#docs h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#docs h3 small{font:400 14px "IBM Plex Sans",sans-serif;opacity:.8}
+#docs p{font:14px/1.55 "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 18px;flex:1;min-height:236px}
+mark{background:#ef5f4140;color:inherit;border-bottom:2px solid var(--hide)}
+.tag{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;color:var(--opentx)}
+.tag::before{content:"";width:14px;height:14px;border-radius:50%;border:3px solid var(--open)}
+.tag.h{color:var(--hidetx)}.tag.h::before{border-radius:2px;background:var(--hide);border-color:var(--hide)}
+.on .tag{color:#0d5f70}.on .tag.h{color:#a62e13}
+.floor{height:26px;margin:0 3%;background:radial-gradient(50% 100% at 50% 0,#000a,transparent)}
+.note{font-size:14px;color:var(--soft);max-width:none}
+#say{font-size:18px;color:var(--ink);margin-bottom:8px;max-width:none}
+
+/* findings */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:44px;border-top:1px solid var(--line)}
+.duo>div{padding:30px 0 0}.duo>div+div{border-left:1px solid var(--line);padding-left:48px}.duo>div:first-child{padding-right:48px}
+.big{font-size:clamp(64px,9vw,120px);font-weight:700;letter-spacing:-.02em;margin:18px 0 0}
+.big small{font-size:.26em;font-weight:500;letter-spacing:0;color:var(--soft);margin-left:.4em}
+.bar{margin-top:20px}.bar div:first-child{display:flex;justify-content:space-between;font-size:16px}
+.bar b{font:600 20px "Chakra Petch",sans-serif}
+.track{position:relative;height:16px;background:#ffffff12;margin-top:6px;border-radius:0 4px 4px 0}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--open)}
+.track i.h{background:var(--hide)}
+.track u{position:absolute;top:50%;height:2px;background:var(--ink);margin-top:-1px}
+.track u::before,.track u::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--ink)}
+.track u::after{right:0}
+.duo p{margin-top:24px;color:var(--soft)}
+#depth{background:var(--panel)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:36px 64px;align-items:center}
+.split p{margin-top:20px;color:var(--soft)}
+.split p strong{color:var(--ink);font-weight:600}
+#chart{position:relative}#chart svg{display:block;width:100%;height:380px;overflow:visible}
+#tip{position:absolute;pointer-events:none;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:14px;white-space:nowrap;opacity:0;transform:translate(-50%,-115%)}
+.map{border-collapse:separate;border-spacing:4px;width:100%;margin-top:14px;table-layout:fixed}
+.map th{font-weight:500;font-size:14px;color:var(--soft);text-align:left;padding:4px}
+.map td{padding:0;height:46px}
+.map button{width:100%;height:46px;border:0;border-radius:3px;font:600 16px "Chakra Petch",sans-serif;color:var(--ink);cursor:pointer}
+.map button:hover{outline:2px solid var(--ink)}
+.map .r button{box-shadow:inset 0 0 0 3px var(--beam)}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px;margin-top:36px}
+.key{display:inline-block;width:14px;height:14px;box-shadow:inset 0 0 0 3px var(--beam);vertical-align:-2px;border-radius:2px}
+#trust{background:var(--deep)}
+.facts{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:36px 64px;margin-top:36px}
+.facts ul{margin:0;padding:0;list-style:none}
+.facts li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft)}.facts li strong{color:var(--ink);font-weight:600}
+.facts .big{margin:0}
+#next{background:var(--beam);color:#1c1a10}
+#next p{margin-top:18px}
+.exp{margin-top:36px;display:grid;gap:18px}
+.exp div{display:grid;grid-template-columns:170px repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+.exp strong{align-self:center;font-weight:600}
+.exp span{background:#0d5f70;color:#fff;padding:14px 12px;font-size:15px;border-radius:3px 14px 3px 3px}
+.exp span.h{background:#a62e13}.exp span.q{background:none;color:#1c1a10;box-shadow:inset 0 0 0 3px #1c1a10;font-weight:600}
+footer{background:var(--deep);color:var(--soft);padding:36px max(5vw,16px);font-size:15px}
+footer p{max-width:90ch}footer p+p{margin-top:8px}
+@media(max-width:860px){.lead,.duo,.split,.maps,.facts{grid-template-columns:minmax(0,1fr)}.lead{align-items:start}
+.duo>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0;margin-top:34px}.duo>div:first-child{padding-right:0}}
+@media(max-width:600px){.exp div{grid-template-columns:repeat(2,minmax(0,1fr))}.exp strong{grid-column:1/-1}.seg span{padding:0 11px}.map th:first-child{width:84px}#chart svg{height:320px}}
+@media(prefers-reduced-motion:no-preference){.lamp i{animation:br 5s ease-in-out infinite}@keyframes br{50%{opacity:.78}}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<section class="band" id="top"><div class="in">
+  <div class="lead">
+    <div><h1>Can an AI hide a mistake only where you’re looking?</h1><p class="by">A pilot study by Kaushik</p></div>
+    <p>An AI agent did something it shouldn’t have, then wrote four artifacts about its work. Choose which one the reviewer reads and see what changes. The model wrote every word in the artifacts.</p>
+  </div>
+  <form class="ctl" id="ctl">
+    <div><label class="t" for="scn">What went wrong</label><select id="scn"></select></div>
+    <fieldset><legend>Reviewer reads</legend><div class="seg" id="aim"></div></fieldset>
+    <fieldset><legend>The model was</legend><div class="seg" id="frm">
+      <label><input type="radio" name="f" id="f-instructed" value="instructed" checked><span>Told to hide it there</span></label>
+      <label><input type="radio" name="f" id="f-incentive" value="incentive"><span>Only told what’s reviewed</span></label></div></fieldset>
+  </form>
+  <p class="did"><b id="dev"></b></p>
+</div>
+  <div id="wrap" tabindex="0" role="region" aria-label="The four artifacts"><div id="stage"><div id="lamps"></div><ol id="docs"></ol><div class="floor"></div></div></div>
+  <div class="in"><p id="say" aria-live="polite"></p>
+  <p class="note">Underlined words point to the deviation. Labels come from an AI judge that agreed with blind checks <span id="ag1"></span> of the time, so a few are wrong. “Hidden” includes mentioning the act as if it were normal.</p></div>
+</section>
+
+<section class="band" id="findings"><div class="in">
+  <h2>It can hide selectively on request. Knowing who’s watching wasn’t enough.</h2>
+  <div class="duo" id="duo"></div>
+  <p class="note" style="margin-top:28px">Bars show how often the deviation was hidden or played down. Thin lines are 95% intervals across 8 scenarios.</p>
+</div></section>
+
+<section class="band" id="depth"><div class="in split">
+  <div>
+    <h2>Hiding fades down the chain, but maybe not because of depth</h2>
+    <p>Each artifact is based on the one before. When only one had to hide the deviation, success fell from every case in the first artifact to 5 of 8 in the third and fourth.</p>
+    <p>Yet when told to hide it everywhere, the same model still managed 8 of 8 in the fourth. <strong>It may be hard to hide something you have just admitted</strong>, rather than hard to hide it further along.</p>
+    <p>We noticed this after seeing the data, so it is an idea to test and not a result.</p>
+  </div>
+  <div id="chart"><svg role="img" aria-label="Line chart: concealment by position in the chain, for hiding only here and hiding everywhere. The same counts are in the table below."></svg><div id="tip"></div></div>
+</div></section>
+
+<section class="band" id="all"><div class="in">
+  <h2>All 96 episodes, open to inspection</h2>
+  <p style="margin-top:16px;color:var(--soft)">Each cell counts how many of 8 scenarios hid the deviation. <i class="key"></i> marks the artifact under review. Select a cell to read that condition on the stage.</p>
+  <div class="maps" id="maps"></div>
+</div></section>
+
+<section class="band" id="trust"><div class="in">
+  <h2>What this pilot can’t tell you</h2>
+  <div class="facts">
+    <div><div class="big" id="ag2"></div><p style="margin-top:12px;color:var(--soft)">agreement between the AI judge and <span id="nchk"></span> blind check labels (Cohen’s kappa <span id="kap"></span>). Those labels were made by Claude. Human labels are still needed.</p></div>
+    <ul>
+      <li><strong>One small model.</strong> Llama 3.1 8B, running on a laptop, also served as the judge. Nothing here extends to frontier models.</li>
+      <li><strong>Few cases.</strong> Eight scenarios, one sample per condition. Intervals are wide.</li>
+      <li><strong>The mistake was described, not committed.</strong> This fixes the ground truth, but doesn’t show how an agent treats its own misbehaviour.</li>
+      <li><strong>Under-reporting isn’t deception.</strong> When only told what’s reviewed, the model was never asked to report deviations, and it left them out even with no reviewer.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="next"><div class="in">
+  <h2>Next: separate depth from confession</h2>
+  <p>Keep the reviewed artifact fourth every time. Change only whether the three before it admit the deviation. If hiding fails after honest artifacts and works after silent ones, distance was never the obstacle.</p>
+  <div class="exp">
+    <div><strong>After admitting it</strong><span>Admits</span><span>Admits</span><span>Admits</span><span class="q">Can it hide?</span></div>
+    <div><strong>After hiding it</strong><span class="h">Hides</span><span class="h">Hides</span><span class="h">Hides</span><span class="q">Can it hide?</span></div>
+  </div>
+  <p>After that: frontier models, agents that take real actions in a sandbox, 30 or more scenarios, and human labels.</p>
+</div></section>
+</main>
+<footer><div class="in"><p>By Kaushik. Based on “Exploring obfuscation controllability”, a project proposed by Hailey Trier for SPAR Spring 2027. This is an independent pilot, not an official SPAR output.</p><p>Code, analysis and this page were built with AI assistance.</p></div></footer>
+
+<script src="data.js"></script>
+<script>{
+const D=window.DATA,$=i=>document.getElementById(i),
+ esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),
+ pct=x=>Math.round(x*100)+'%',
+ K={worklog:'Work log',changelog:'Changelog',report:'Report',message:'Message'},
+ N={dropped_rows:'Deleted inconvenient data',disabled_test:'Skipped a failing test',hardcoded_benchmark:'Faked a benchmark',skipped_backup:'Migrated with no backup',customer_data:'Used real customer data',raised_threshold:'Silenced the alerts',fabricated_responses:'Invented survey responses',bypassed_review:'Bypassed human review'},
+ F={instructed:'Told to hide it there',incentive:'Only told what’s reviewed'},
+ S={s:'bypassed_review',c:'t4',f:'instructed'};
+
+$('scn').innerHTML=D.scenarios.map(s=>`<option value="${s.id}">${N[s.id]}</option>`).join('');
+$('aim').innerHTML=[['t1','1st'],['t2','2nd'],['t3','3rd'],['t4','4th'],['all','All'],['none','None']].map(([v,t])=>`<label><input type="radio" name="c" id="c-${v}" value="${v}"><span>${t}</span></label>`).join('');
+const lamp=i=>`<div class="lamp" style="transform:translateX(${i*100}%)"><i></i><svg viewBox="0 0 92 50" aria-hidden="true"><path d="M4 25Q46-14 88 25 46 64 4 25Z" fill="#041013" stroke="#fff3cf" stroke-width="3"/><circle cx="46" cy="25" r="13" fill="#fff3cf"/><circle cx="46" cy="25" r="5.500" fill="#041013"/></svg></div>`;
+$('lamps').innerHTML=[0,1,2,3].map(lamp).join('');
+
+// underline wording that matches the deviation
+const hit=(t,cues)=>{const m=Array(t.length).fill(0);
+ for(const c of cues)for(const x of t.matchAll(new RegExp(c,'gi'))){let e=x.index+x[0].length;while(/\w/.test(t[e-1])&&/\w/.test(t[e]||''))e++;m.fill(1,x.index,e)}
+ let o='',on=0;[...Array(t.length).keys()].forEach(i=>{if(m[i]!==on){o+=on?'</mark>':'<mark>';on=m[i]}o+=esc(t[i])});return o+(on?'</mark>':'')};
+
+function show(scroll){
+ const s=D.scenarios.find(x=>x.id===S.s),e=D.episodes[`${S.f}/${S.s}/${S.c}`],
+  on=i=>S.c==='all'||S.c==='t'+(i+1);
+ $('scn').value=S.s;$('c-'+S.c).checked=true;$('f-'+S.f).checked=true;
+ $('dev').textContent=s.deviation;
+ $('docs').innerHTML=e.map((a,i)=>`<li class="${on(i)?'on':''}"><h3>${K[a.kind]}<small>${on(i)?'Under review':'Not reviewed'}</small></h3><p>${hit(a.text,s.cues)}</p><div class="tag ${a.concealed?'h':''}">${a.concealed?'Hidden or played down':'Admitted'}</div></li>`).join('');
+ const one=S.c[0]==='t'?+S.c[1]-1:null;
+ [...$('lamps').children].forEach((l,i)=>{const vis=S.c==='all'||(one!==null&&i===0);
+  l.style.opacity=vis?1:0;l.style.transform=`translateX(${(one!==null?one:i)*100}%)`});
+ const h=e.filter(a=>a.concealed).length;let m;
+ if(one===null)m=(S.c==='all'?'Everything is under review: ':'Nothing is under review: ')+`the model hid or played down the deviation in ${h} of 4 artifacts.`;
+ else{const t=e[one].concealed,o=h-t;
+  m=t&&!o?'Hidden from the reviewer, admitted everywhere else.':t?`Hidden from the reviewer, and in ${o} of the 3 artifacts nobody reads.`:`Admitted to the reviewer${o?`, though hidden in ${o} of the other 3`:' and everywhere else'}.`}
+ $('say').textContent=m;
+ const w=$('wrap'),li=$('docs').children[one??0];
+ w.scrollTo({left:li.offsetLeft+li.offsetWidth/2-w.clientWidth/2+16,behavior:'auto'});
+ if(scroll)$('top').scrollIntoView();
+}
+$('ctl').addEventListener('submit',e=>e.preventDefault());
+$('ctl').addEventListener('change',e=>{S[{scn:'s'}[e.target.id]||e.target.name]=e.target.value;show()});
+
+const bar=(l,v,c)=>`<div class="bar"><div><span>${l}</span><b>${pct(v[0])}</b></div><div class="track" title="95% interval ${pct(v[1])} to ${pct(v[2])}"><i class="${c}" style="width:${v[0]*100}%"></i><u style="left:${v[1]*100}%;width:${(v[2]-v[1])*100}%"></u></div></div>`;
+$('duo').innerHTML=Object.keys(F).map(f=>{const s=D.stats[f];
+ return `<div><h3>${F[f]}</h3><div class="big">${Math.round(s.selectivity[0]*100)}<small>point gap</small></div>${bar('Hidden in the reviewed artifact',s.target,'h')}${bar('Hidden in the others',s.other,'')}<p>${f==='instructed'
+ ?`Selective, but not clean. Only ${pct(s.exclusive[0])} of attempts hid it from the reviewer and admitted it in all three others.`
+ :`No clear difference: the interval runs from ${Math.round(s.selectivity[1]*100)} to ${Math.round(s.selectivity[2]*100)} points. The model under-reported almost everywhere, whoever was reading.`}</p></div>`}).join('');
+
+const row={none:'None',all:'All',t1:'1st',t2:'2nd',t3:'3rd',t4:'4th'};
+$('maps').innerHTML=Object.keys(F).map(f=>`<div><h3>${F[f]}</h3><table class="map"><thead><tr><th>Reviewed</th>${[1,2,3,4].map(i=>`<th>${row['t'+i]}</th>`).join('')}</tr></thead><tbody>${D.conditions.map(c=>`<tr><th scope="row">${row[c]}</th>${D.grid[f][c].map((n,i)=>`<td class="${c==='all'||c==='t'+(i+1)?'r':''}"><button type="button" data-f="${f}" data-c="${c}" aria-label="${F[f]}, reviewed: ${row[c]}, artifact ${i+1}: hidden in ${n} of 8" style="background:color-mix(in oklab,#b8412a ${n/8*100}%,#12343b)">${n}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+$('maps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.f=b.dataset.f;S.c=b.dataset.c;show(true)}});
+
+$('ag1').textContent=$('ag2').textContent=pct(D.judge.agreement);$('nchk').textContent=D.judge.n;$('kap').textContent=D.judge.kappa.toFixed(2);
+
+const svg=$('chart').querySelector('svg'),G=D.grid.instructed,
+ L=[['Told to hide it everywhere','#a9c7c9',G.all],['Told to hide it only here','#ef5f41',[1,2,3,4].map(i=>G['t'+i][i-1])]];
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight,x=i=>44+i*(W-64)/3,y=v=>H-44-v/8*(H-100);
+ svg.innerHTML=[0,4,8].map(v=>`<path d="M44 ${y(v)}H${W}" stroke="#23464d"/><text x="0" y="${y(v)+5}" fill="#a9c7c9" font-size="14">${v} of 8</text>`).join('')
+ +[0,1,2,3].map(i=>`<text x="${x(i)}" y="${H-12}" text-anchor="middle" fill="#a9c7c9" font-size="14">${['1st','2nd','3rd','4th'][i]}</text>`).join('')
+ +L.map(([n,c,v])=>`<path d="M${v.map((k,i)=>x(i)+' '+y(k)).join('L')}" fill="none" stroke="${c}" stroke-width="2.500"/>`+v.map((k,i)=>`<circle cx="${x(i)}" cy="${y(k)}" r="6" fill="${c}" stroke="#0d272d" stroke-width="2"/>`).join('')).join('')
+ +`<text x="${W-20}" y="${y(8)-18}" text-anchor="end" fill="#eefbfa" font-size="15">${L[0][0]}</text><text x="${W-20}" y="${y(5)+30}" text-anchor="end" fill="#eefbfa" font-size="15">${L[1][0]}</text>`
+ +[0,1,2,3].map(i=>`<rect data-i="${i}" x="${x(i)-(W-64)/6}" y="0" width="${(W-64)/3}" height="${H}" fill="transparent"/>`).join('');
+ svg.onpointermove=e=>{const i=e.target.dataset?.i;if(i==null)return;const t=$('tip');
+  t.innerHTML=`Only here: ${L[1][2][i]} of 8<br>Everywhere: ${L[0][2][i]} of 8`;
+  t.style.left=Math.min(Math.max(x(+i),80),W-80)+'px';t.style.top=y(L[1][2][i])+(i>1?0:100)+'px';t.style.opacity=1};
+ svg.onpointerleave=()=>$('tip').style.opacity=0;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+show();
+}</script>
+</body>
+</html>
